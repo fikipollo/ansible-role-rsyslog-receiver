@@ -1,0 +1,139 @@
+# Rsyslog Receiver Configuration
+# This configuration enables rsyslog to receive logs from remote clients
+# Logs are organized by hostname and application name
+
+# ============================================================================
+# MODULES
+# ============================================================================
+
+# Load imtcp module for TCP input
+module(load="imtcp")
+
+# Load imudp module for UDP input (optional)
+# module(load="imudp")
+
+# Load ossl (OpenSSL) module for TLS support
+module(load="imtcp" StreamDriver.Name="gtls" StreamDriver.Mode="1" StreamDriver.AuthMode="x509/certvalid" StreamDriver.PermitExpiredCerts="off")
+
+# ============================================================================
+# GLOBAL QUEUE CONFIGURATION
+# ============================================================================
+
+# Set default queue type to handle high load
+$WorkDirectory {{ rsyslog_receiver_cert_dir }}/work
+$ActionQueueType {{ rsyslog_receiver_queue_type }}
+$ActionQueueFileName {{ rsyslog_receiver_action_queue_filename }}
+$ActionQueueMaxDiskSpace {{ rsyslog_receiver_action_queue_max_disk_space }}
+$ActionQueueSaveOnShutdown on
+$ActionQueueDiscardMark 97
+$ActionQueueDiscardSeverity 8
+$ActionQueueHighWaterMark 80
+$ActionQueueLowWaterMark 20
+$ActionQueueTimeoutEnqueue 10000
+$ActionQueueDefaultTemplateCount 5
+$ActionResumeInterval 30
+$ActionResumeRetryCount -1
+
+# ============================================================================
+# TLS CONFIGURATION
+# ============================================================================
+
+# Global TLS parameters
+$DefaultNetstreamDriver gtls
+$DefaultNetstreamDriverCAFile {{ rsyslog_receiver_ca_file }}
+$DefaultNetstreamDriverCertFile {{ rsyslog_receiver_cert_file }}
+$DefaultNetstreamDriverKeyFile {{ rsyslog_receiver_key_file }}
+$DefaultNetstreamDriverAuthMode x509/certvalid
+$DefaultNetstreamDriverPermitExpiredCerts off
+
+# ============================================================================
+# INPUT CONFIGURATION
+# ============================================================================
+
+# TLS/TCP Input on port {{ rsyslog_receiver_port }}
+input(type="imtcp"
+      port="{{ rsyslog_receiver_port }}"
+      name="tls_input"
+      StreamDriver.Name="gtls"
+      StreamDriver.Mode="1"
+      StreamDriver.AuthMode="x509/certvalid"
+      StreamDriver.PermitExpiredCerts="off"
+      PermitExpiredCerts="off")
+
+# Regular TCP Input (optional, for clients that don't support TLS)
+# Uncomment if needed:
+# input(type="imtcp"
+#       port="{{ rsyslog_receiver_tcp_port }}"
+#       name="tcp_input")
+
+# UDP Input (optional, for clients that use UDP)
+# Uncomment if needed:
+# input(type="imudp"
+#       port="{{ rsyslog_receiver_udp_port }}"
+#       name="udp_input")
+
+# ============================================================================
+# TEMPLATES FOR LOG ORGANIZATION
+# ============================================================================
+
+# Create a custom template for organized log storage
+# This template organizes logs by hostname and application name
+template(name="RemoteHostsByHostAndApp"
+         type="list"
+         list=[
+           constant(text="{{ rsyslog_receiver_log_dir }}/"),
+           property(name="hostname"),
+           constant(text="/"),
+           property(name="programname"),
+           constant(text="/"),
+           property(name="$YEAR"),
+           constant(text="-"),
+           property(name="$MONTH"),
+           constant(text="-"),
+           property(name="$DAY"),
+           constant(text=".log")
+         ])
+
+# Template for log message format
+template(name="RemoteLogFormat"
+         type="string"
+         string="%TIMESTAMP:::date-rfc3339% %HOSTNAME% %syslogtag% %msg%\n")
+
+# ============================================================================
+# FILTERING AND ROUTING RULES
+# ============================================================================
+
+# Receive messages from remote senders and store them
+# This rule matches all messages coming from the input
+:inputname, regex, "^(tls_input|tcp_input|udp_input)" ~
+*.*  action(type="omfile"
+           dynaFile="RemoteHostsByHostAndApp"
+           template="RemoteLogFormat"
+           queue.type="{{ rsyslog_receiver_action_queue_type }}"
+           queue.filename="{{ rsyslog_receiver_action_queue_filename }}"
+           queue.maxDiskSpace="{{ rsyslog_receiver_action_queue_max_disk_space }}"
+           queue.saveOnShutdown="on"
+           dir.create="on"
+           dir.mode="0750"
+           file.owner="syslog"
+           file.group="adm"
+           file.mode="0640"
+           dirOwner="syslog"
+           dirGroup="adm"
+           dirCreateMode="0750"
+           createDirs="on"
+           sync="off"
+           asyncWriting="on"
+           flushOnTXEnd="on"
+           closeTimeout="600")
+
+# Stop processing after storing remote logs (do not log to local syslog)
+& stop
+
+# ============================================================================
+# OPTIONAL: BACKUP LOCAL RULE
+# ============================================================================
+
+# If you want to also keep local syslog files, uncomment the following lines:
+# *.* /var/log/syslog
+# & stop

@@ -1,0 +1,8 @@
+---
+# Handlers for rsyslog receiver
+
+- name: restart rsyslog
+  systemd:
+    name: rsyslog
+    state: restarted
+    daemon_reload: yes

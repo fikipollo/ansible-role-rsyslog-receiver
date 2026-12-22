@@ -1,0 +1,21 @@
+# Rsyslog Main Configuration
+# Global directives for the rsyslog daemon
+
+# Set the default permissions for all log files
+$FileCreateMode 0640
+$FileOwner syslog
+$FileGroup adm
+
+# Set the default permissions for directories
+$DirCreateMode 0750
+$DirOwner syslog
+$DirGroup adm
+
+# Provide high precision timestamps
+$ActionFileDefaultTemplate RSYSLOG_FileFormat
+
+# Default timestamp format with timezone
+$ActionFileTemplate "%TIMESTAMP:::date-rfc3339% %HOSTNAME% %syslogtag% %msg%\n"
+
+# Enable high precision timestamps
+$ActionFileDefaultTemplate RSYSLOG_FileFormat

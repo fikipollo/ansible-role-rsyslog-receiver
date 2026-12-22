@@ -1,0 +1,40 @@
+---
+# Rsyslog Receiver Role Defaults
+rsyslog_receiver_enabled: true
+rsyslog_receiver_port: 6514  # TLS port
+rsyslog_receiver_tcp_port: 514  # TCP port (optional)
+rsyslog_receiver_udp_port: 514  # UDP port (optional)
+
+# Log storage configuration
+rsyslog_receiver_log_dir: /var/log/remote
+rsyslog_receiver_log_dir_owner: syslog
+rsyslog_receiver_log_dir_group: adm
+rsyslog_receiver_log_dir_mode: "0750"
+
+# TLS Configuration
+rsyslog_receiver_tls_enabled: true
+rsyslog_receiver_cert_dir: /etc/rsyslog.d/certs
+rsyslog_receiver_cert_file: "{{ rsyslog_receiver_cert_dir }}/rsyslog-cert.pem"
+rsyslog_receiver_key_file: "{{ rsyslog_receiver_cert_dir }}/rsyslog-key.pem"
+rsyslog_receiver_ca_file: "{{ rsyslog_receiver_cert_dir }}/ca-cert.pem"
+
+# Generate self-signed certs if not present
+rsyslog_receiver_generate_certs: true
+rsyslog_receiver_cert_days: 3650  # 10 years
+rsyslog_receiver_cert_cn: "{{ ansible_fqdn }}"
+
+# Log organization
+rsyslog_receiver_organize_by_hostname: true
+rsyslog_receiver_organize_by_app: true
+rsyslog_receiver_log_format: "%HOSTNAME%/%PROGRAMNAME%/messages"
+
+# Rsyslog configuration
+rsyslog_receiver_queue_type: linkedlist
+rsyslog_receiver_queue_filename: rsyslog-remote
+rsyslog_receiver_queue_max_disk_space: 2G
+rsyslog_receiver_action_queue_type: linkedlist
+rsyslog_receiver_action_queue_filename: rsyslog-action
+
+# Rsyslog version and permissions
+rsyslog_package_version: latest
+rsyslog_receiver_allow_client_cert_validation: false  # Set to true for mutual TLS

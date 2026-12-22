@@ -1,0 +1,27 @@
+---
+# Meta information for the rsyslog-receiver role
+
+galaxy_info:
+  author: Infrastructure Team
+  description: Configure a Linux system as an rsyslog receiver with TLS support
+  company: BioIt Team
+  license: MIT
+  min_ansible_version: "2.9"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - "20.04"
+        - "22.04"
+        - "24.04"
+    - name: Debian
+      versions:
+        - "11"
+        - "12"
+  tags:
+    - rsyslog
+    - syslog
+    - logging
+    - tls
+    - sysadmin
+
+dependencies: []

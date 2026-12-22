@@ -1,0 +1,102 @@
+---
+# Main tasks for rsyslog receiver configuration
+
+- name: Install rsyslog and openssl
+  apt:
+    name:
+      - rsyslog
+      - rsyslog-gnutls
+      - openssl
+    state: "{{ rsyslog_package_version }}"
+    update_cache: yes
+  tags: rsyslog-install
+
+- name: Create certificate directory
+  file:
+    path: "{{ rsyslog_receiver_cert_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  tags: rsyslog-certs
+
+- name: Generate private key
+  openssl_privatekey:
+    path: "{{ rsyslog_receiver_key_file }}"
+    size: 2048
+    type: RSA
+  when: rsyslog_receiver_generate_certs
+  tags: rsyslog-certs
+
+- name: Generate self-signed certificate
+  openssl_certificate:
+    path: "{{ rsyslog_receiver_cert_file }}"
+    privatekey_path: "{{ rsyslog_receiver_key_file }}"
+    csr_path: /tmp/rsyslog.csr
+    selfsigned: yes
+    selfsigned_version: 3
+    common_name: "{{ rsyslog_receiver_cert_cn }}"
+    valid_days: "{{ rsyslog_receiver_cert_days }}"
+  when: rsyslog_receiver_generate_certs
+  tags: rsyslog-certs
+
+- name: Set certificate permissions
+  file:
+    path: "{{ item }}"
+    owner: syslog
+    group: syslog
+    mode: "0600"
+  loop:
+    - "{{ rsyslog_receiver_cert_file }}"
+    - "{{ rsyslog_receiver_key_file }}"
+  tags: rsyslog-certs
+
+- name: Create log directory structure
+  file:
+    path: "{{ rsyslog_receiver_log_dir }}"
+    state: directory
+    owner: "{{ rsyslog_receiver_log_dir_owner }}"
+    group: "{{ rsyslog_receiver_log_dir_group }}"
+    mode: "{{ rsyslog_receiver_log_dir_mode }}"
+  tags: rsyslog-logdir
+
+- name: Deploy rsyslog receiver configuration
+  template:
+    src: rsyslog-receiver.conf.j2
+    dest: /etc/rsyslog.d/30-rsyslog-receiver.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: restart rsyslog
+  tags: rsyslog-config
+
+- name: Configure rsyslog main options
+  template:
+    src: rsyslog-main.conf.j2
+    dest: /etc/rsyslog.d/01-main.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: restart rsyslog
+  tags: rsyslog-config
+
+- name: Ensure rsyslog service is enabled and started
+  systemd:
+    name: rsyslog
+    enabled: yes
+    state: started
+    daemon_reload: yes
+  tags: rsyslog-service
+
+- name: Verify rsyslog configuration
+  command: rsyslogd -N1
+  changed_when: false
+  failed_when: false
+  register: rsyslog_verify
+  tags: rsyslog-verify
+
+- name: Display rsyslog configuration verification result
+  debug:
+    msg: "{{ rsyslog_verify.stderr }}"
+  when: rsyslog_verify.rc != 0
+  tags: rsyslog-verify
