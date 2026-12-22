@@ -7,6 +7,7 @@
       - rsyslog
       - rsyslog-gnutls
       - openssl
+      - python3-cryptography
     state: "{{ rsyslog_package_version }}"
     update_cache: yes
   tags: rsyslog-install
@@ -21,22 +22,28 @@
   tags: rsyslog-certs
 
 - name: Generate private key
-  openssl_privatekey:
+  community.crypto.openssl_privatekey:
     path: "{{ rsyslog_receiver_key_file }}"
     size: 2048
     type: RSA
   when: rsyslog_receiver_generate_certs
   tags: rsyslog-certs
 
+- name: Generate certificate signing request
+  community.crypto.openssl_csr:
+    path: "{{ rsyslog_receiver_cert_dir }}/rsyslog.csr"
+    privatekey_path: "{{ rsyslog_receiver_key_file }}"
+    common_name: "{{ rsyslog_receiver_cert_cn }}"
+  when: rsyslog_receiver_generate_certs
+  tags: rsyslog-certs
+
 - name: Generate self-signed certificate
-  openssl_certificate:
+  community.crypto.x509_certificate:
     path: "{{ rsyslog_receiver_cert_file }}"
     privatekey_path: "{{ rsyslog_receiver_key_file }}"
-    csr_path: /tmp/rsyslog.csr
-    selfsigned: yes
-    selfsigned_version: 3
-    common_name: "{{ rsyslog_receiver_cert_cn }}"
-    valid_days: "{{ rsyslog_receiver_cert_days }}"
+    csr_path: "{{ rsyslog_receiver_cert_dir }}/rsyslog.csr"
+    provider: selfsigned
+    selfsigned_not_after: "+{{ rsyslog_receiver_cert_days }}d"
   when: rsyslog_receiver_generate_certs
   tags: rsyslog-certs
 

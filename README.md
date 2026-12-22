@@ -38,6 +38,16 @@ Remote logs are stored in the following structure:
 
 ## Usage
 
+Install the `community.crypto` collection on the Ansible controller:
+
+```sh
+ansible-galaxy collection install community.crypto
+```
+
+Choose a collection version compatible with your Ansible version. Certificate
+generation also requires Python's `cryptography` library on the managed host;
+the role installs the distribution's `python3-cryptography` package.
+
 Add this role to your playbook:
 
 ```yaml
