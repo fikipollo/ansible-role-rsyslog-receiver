@@ -27,6 +27,7 @@
     size: 2048
     type: RSA
   when: rsyslog_receiver_generate_certs
+  notify: restart rsyslog
   tags: rsyslog-certs
 
 - name: Generate certificate signing request
@@ -45,6 +46,7 @@
     provider: selfsigned
     selfsigned_not_after: "+{{ rsyslog_receiver_cert_days }}d"
   when: rsyslog_receiver_generate_certs
+  notify: restart rsyslog
   tags: rsyslog-certs
 
 - name: Set certificate permissions
@@ -56,7 +58,40 @@
   loop:
     - "{{ rsyslog_receiver_cert_file }}"
     - "{{ rsyslog_receiver_key_file }}"
+  notify: restart rsyslog
   tags: rsyslog-certs
+
+- name: Check client CA certificate for mutual TLS
+  stat:
+    path: "{{ rsyslog_receiver_ca_file }}"
+    follow: yes
+  register: rsyslog_receiver_client_ca
+  when: rsyslog_receiver_allow_client_cert_validation | bool
+  tags:
+    - rsyslog-certs
+    - rsyslog-config
+
+- name: Require a client CA certificate for mutual TLS
+  assert:
+    that:
+      - rsyslog_receiver_client_ca.stat.exists
+      - rsyslog_receiver_client_ca.stat.isreg
+    fail_msg: >-
+      Mutual TLS requires a PEM CA certificate at {{ rsyslog_receiver_ca_file }}.
+      Supply the CA that signed the client certificates; the role does not generate it.
+  when: rsyslog_receiver_allow_client_cert_validation | bool
+  tags:
+    - rsyslog-certs
+    - rsyslog-config
+
+- name: Create rsyslog queue work directory
+  file:
+    path: "{{ rsyslog_receiver_work_dir }}"
+    state: directory
+    owner: syslog
+    group: syslog
+    mode: "0700"
+  tags: rsyslog-config
 
 - name: Create log directory structure
   file:
@@ -87,6 +122,13 @@
   notify: restart rsyslog
   tags: rsyslog-config
 
+- name: Verify rsyslog configuration
+  command: rsyslogd -N1
+  changed_when: false
+  tags:
+    - rsyslog-config
+    - rsyslog-verify
+
 - name: Ensure rsyslog service is enabled and started
   systemd:
     name: rsyslog
@@ -94,16 +136,3 @@
     state: started
     daemon_reload: yes
   tags: rsyslog-service
-
-- name: Verify rsyslog configuration
-  command: rsyslogd -N1
-  changed_when: false
-  failed_when: false
-  register: rsyslog_verify
-  tags: rsyslog-verify
-
-- name: Display rsyslog configuration verification result
-  debug:
-    msg: "{{ rsyslog_verify.stderr }}"
-  when: rsyslog_verify.rc != 0
-  tags: rsyslog-verify

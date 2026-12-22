@@ -29,6 +29,7 @@ rsyslog_receiver_organize_by_app: true
 rsyslog_receiver_log_format: "%HOSTNAME%/%PROGRAMNAME%/messages"
 
 # Rsyslog configuration
+rsyslog_receiver_work_dir: /var/spool/rsyslog
 rsyslog_receiver_queue_type: linkedlist
 rsyslog_receiver_queue_filename: rsyslog-remote
 rsyslog_receiver_queue_max_disk_space: 2G

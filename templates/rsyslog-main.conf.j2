@@ -13,9 +13,3 @@ $DirGroup adm
 
 # Provide high precision timestamps
 $ActionFileDefaultTemplate RSYSLOG_FileFormat
-
-# Default timestamp format with timezone
-$ActionFileTemplate "%TIMESTAMP:::date-rfc3339% %HOSTNAME% %syslogtag% %msg%\n"
-
-# Enable high precision timestamps
-$ActionFileDefaultTemplate RSYSLOG_FileFormat

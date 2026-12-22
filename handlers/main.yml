@@ -1,8 +1,14 @@
 ---
 # Handlers for rsyslog receiver
 
-- name: restart rsyslog
+- name: Validate rsyslog before restart
+  command: rsyslogd -N1
+  changed_when: false
+  listen: restart rsyslog
+
+- name: Restart validated rsyslog
   systemd:
     name: rsyslog
     state: restarted
     daemon_reload: yes
+  listen: restart rsyslog
