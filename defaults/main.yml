@@ -38,3 +38,6 @@ rsyslog_receiver_action_queue_filename: rsyslog-action
 # Rsyslog version and permissions
 rsyslog_package_version: latest
 rsyslog_receiver_allow_client_cert_validation: false  # Set to true for mutual TLS
+
+# Action queue configuration
+rsyslog_receiver_action_queue_max_disk_space: 2G
